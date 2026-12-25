@@ -1,0 +1,229 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ibrahimtornuk@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isSupportedLanguage(lang) {
+      return lang is string && lang in ['tr', 'en', 'ar', 'de', 'fr', 'es', 'ru', 'id', 'ur', 'bs'];
+    }
+
+    // Validation Blueprint: SiteSettings (single doc: site)
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'siteName', 'siteTagline', 'defaultLanguage', 'commentsEnabled',
+          'adsenseEnabled', 'adsensePublisherId', 'adsenseSlotHome',
+          'adsenseSlotReader', 'adsenseSlotFooter', 'adsTxt', 'youtubeUrl', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'siteName', 'siteTagline', 'defaultLanguage', 'commentsEnabled',
+          'adsenseEnabled', 'adsensePublisherId', 'adsenseSlotHome',
+          'adsenseSlotReader', 'adsenseSlotFooter', 'adsTxt', 'youtubeUrl', 'updatedAt'
+        ])
+        && data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 60
+        && data.siteTagline is string && data.siteTagline.size() <= 160
+        && isSupportedLanguage(data.defaultLanguage)
+        && data.commentsEnabled is bool
+        && data.adsenseEnabled is bool
+        && data.adsensePublisherId is string && data.adsensePublisherId.size() <= 32
+        && data.adsensePublisherId.matches('^$|^ca-pub-[0-9]{10,20}$')
+        && data.adsenseSlotHome is string && data.adsenseSlotHome.size() <= 24
+        && data.adsenseSlotHome.matches('^$|^[0-9]{5,20}$')
+        && data.adsenseSlotReader is string && data.adsenseSlotReader.size() <= 24
+        && data.adsenseSlotReader.matches('^$|^[0-9]{5,20}$')
+        && data.adsenseSlotFooter is string && data.adsenseSlotFooter.size() <= 24
+        && data.adsenseSlotFooter.matches('^$|^[0-9]{5,20}$')
+        && data.adsTxt is string && data.adsTxt.size() <= 1000
+        && data.youtubeUrl is string && data.youtubeUrl.size() <= 180
+        && data.youtubeUrl.matches('^$|^https://(www\\.)?(youtube\\.com|youtu\\.be)/.{1,150}$')
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // Validation Blueprint: Comment
+    function isValidComment(data) {
+      return data.keys().hasAll([
+          'authorName', 'text', 'surahNumber', 'language',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorName', 'text', 'surahNumber', 'language',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60
+        && data.text is string && data.text.size() >= 5 && data.text.size() <= 800
+        && data.surahNumber is int && data.surahNumber >= 0 && data.surahNumber <= 114
+        && isSupportedLanguage(data.language)
+        && data.status is string && data.status in ['pending', 'approved', 'hidden']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: DailyAnalytics
+    function isValidDailyAnalytics(data) {
+      return data.keys().hasAll(['date', 'views', 'audioPlays', 'surahOpens', 'updatedAt'])
+        && data.keys().hasOnly(['date', 'views', 'audioPlays', 'surahOpens', 'updatedAt'])
+        && data.date is string && data.date.size() == 10
+        && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.views is int && data.views >= 0
+        && data.audioPlays is int && data.audioPlays >= 0
+        && data.surahOpens is int && data.surahOpens >= 0
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // Validation Blueprint: SurahStat
+    function isValidSurahStat(data) {
+      return data.keys().hasAll(['surahNumber', 'opens', 'audioPlays', 'updatedAt'])
+        && data.keys().hasOnly(['surahNumber', 'opens', 'audioPlays', 'updatedAt'])
+        && data.surahNumber is int && data.surahNumber >= 1 && data.surahNumber <= 114
+        && data.opens is int && data.opens >= 0
+        && data.audioPlays is int && data.audioPlays >= 0
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // Validation Blueprint: AdminRecord
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['enabled', 'createdAt'])
+        && data.keys().hasOnly(['enabled', 'createdAt'])
+        && data.enabled is bool
+        && data.createdAt is timestamp;
+    }
+
+    // Public settings (doc id: site) — anyone reads, only verified admin writes
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'site';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'site'
+        && isValidSiteSettings(incoming());
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'site'
+        && isValidSiteSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'siteName', 'siteTagline', 'defaultLanguage', 'commentsEnabled',
+          'adsenseEnabled', 'adsensePublisherId', 'adsenseSlotHome',
+          'adsenseSlotReader', 'adsenseSlotFooter', 'adsTxt', 'youtubeUrl', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Moderated visitor comments (no PII)
+    match /comments/{commentId} {
+      allow get: if isValidId(commentId) && (
+        existing().status == 'approved' || isAdmin()
+      );
+      allow list: if existing().status == 'approved' || isAdmin();
+      allow create: if isValidId(commentId)
+        && isValidComment(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(commentId)
+        && isValidComment(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(commentId);
+    }
+
+    // Daily aggregate analytics — strict +1 increments by visitors, admin-only reads
+    match /analytics/{dayId} {
+      allow get: if isAdmin() && isValidId(dayId);
+      allow list: if isAdmin();
+      allow create: if isValidId(dayId)
+        && isValidDailyAnalytics(incoming())
+        && incoming().date == dayId
+        && incoming().views <= 1
+        && incoming().audioPlays <= 1
+        && incoming().surahOpens <= 1;
+      allow update: if isValidId(dayId)
+        && isValidDailyAnalytics(incoming())
+        && incoming().date == existing().date
+        && (
+          isAdmin() || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['views', 'audioPlays', 'surahOpens', 'updatedAt'])
+            && incoming().views >= existing().views
+            && incoming().views <= existing().views + 1
+            && incoming().audioPlays >= existing().audioPlays
+            && incoming().audioPlays <= existing().audioPlays + 1
+            && incoming().surahOpens >= existing().surahOpens
+            && incoming().surahOpens <= existing().surahOpens + 1
+          )
+        );
+      allow delete: if isAdmin() && isValidId(dayId);
+    }
+
+    // Per-surah popularity stats — strict +1 increments by visitors, admin-only reads
+    match /surahStats/{surahId} {
+      allow get: if isAdmin() && isValidId(surahId);
+      allow list: if isAdmin();
+      allow create: if isValidId(surahId)
+        && isValidSurahStat(incoming())
+        && string(incoming().surahNumber) == surahId
+        && incoming().opens <= 1
+        && incoming().audioPlays <= 1;
+      allow update: if isValidId(surahId)
+        && isValidSurahStat(incoming())
+        && incoming().surahNumber == existing().surahNumber
+        && (
+          isAdmin() || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['opens', 'audioPlays', 'updatedAt'])
+            && incoming().opens >= existing().opens
+            && incoming().opens <= existing().opens + 1
+            && incoming().audioPlays >= existing().audioPlays
+            && incoming().audioPlays <= existing().audioPlays + 1
+          )
+        );
+      allow delete: if isAdmin() && isValidId(surahId);
+    }
+
+    // Admin registry — strictly verified admin only
+    match /admins/{uid} {
+      allow get: if isAdmin() && isValidId(uid);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(uid)
+        && isValidAdminRecord(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(uid)
+        && isValidAdminRecord(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['enabled']);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+  }
+}

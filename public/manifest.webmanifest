@@ -1,0 +1,19 @@
+{
+  "name": "Tilavet — Kur'an-ı Kerim",
+  "short_name": "Tilavet",
+  "description": "Kur'an-ı Kerim okuma, çok dilli meal, sesli tilavet ve peygamberler hayatı platformu.",
+  "lang": "tr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fbf9f5",
+  "theme_color": "#14532d",
+  "icons": [
+    {
+      "src": "/icon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

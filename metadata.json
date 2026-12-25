@@ -1,0 +1,6 @@
+{
+  "name": "Tilavet",
+  "description": "Kur'an-ı Kerim okuma, Türkçe meal, Latin okunuş ve ayet bazlı sesli tilavet uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
