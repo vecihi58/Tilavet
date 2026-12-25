@@ -6,6 +6,7 @@ import {
   getSurahMeta,
 } from '../data/surahs';
 import type {
+  AppRoute,
   ReadingProgress,
   ReciterEditionId,
 } from '../types/quran';
@@ -27,6 +28,8 @@ interface HomeViewProps {
   onOpenSurah: (surahNumber: number, ayahNumber?: number, autoPlay?: boolean) => void;
   onBrowseSurahs: () => void;
   onBrowseJuz: () => void;
+  onBrowseReciters: () => void;
+  onNavigateRoute: (route: AppRoute) => void;
 }
 
 export function HomeView({
@@ -39,6 +42,8 @@ export function HomeView({
   onOpenSurah,
   onBrowseSurahs,
   onBrowseJuz,
+  onBrowseReciters,
+  onNavigateRoute,
 }: HomeViewProps) {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 lg:px-8 lg:pt-14">
@@ -151,14 +156,18 @@ export function HomeView({
             {strings.statJuz}
           </div>
         </button>
-        <div className="text-start">
-          <div className="font-display text-3xl font-medium text-[var(--ink)] tabular-nums">
-            7
+        <button
+          type="button"
+          onClick={onBrowseReciters}
+          className="text-start group cursor-pointer"
+        >
+          <div className="font-display text-3xl font-medium text-[var(--ink)] tabular-nums group-hover:text-[var(--accent)] transition-colors">
+            {RECITERS.length}
           </div>
           <div className="mt-0.5 text-xs text-[var(--ink-subtle)]">
             {strings.statReciters}
           </div>
-        </div>
+        </button>
       </div>
 
       {/* Verse of the Day with Shareable YouTube Link & Downloadable PNG Card */}
@@ -169,6 +178,61 @@ export function HomeView({
           onOpenSurah(surah, ayah, autoPlay)
         }
       />
+
+      {/* Quiet Editorial Quick-Access Index */}
+      <section className="mt-10 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-4 border-y border-[var(--border-hairline)]">
+        {(
+          [
+            {
+              route: 'esmadua',
+              titleTr: 'Esmaü’l-Hüsna & Dualar',
+              titleEn: '99 Names & Duas',
+              descTr: '99 İsim, zikir sayacı ve sesli dualar',
+              descEn: 'Names, dhikr counter & audio prayers',
+            },
+            {
+              route: 'calendar',
+              titleTr: 'Dini Günler Takvimi',
+              titleEn: 'Sacred Calendar',
+              descTr: 'Kandiller, Ramazan ve canlı geri sayım',
+              descEn: 'Sacred nights & live countdown',
+            },
+            {
+              route: 'search',
+              titleTr: 'Kur’an’da Kelime Ara',
+              titleEn: 'Search the Quran',
+              descTr: 'Sabır, şükür, dua ve tüm konularda ara',
+              descEn: 'Live keyword & topic search',
+            },
+            {
+              route: 'adhan',
+              titleTr: 'Ezan (Namaza Çağrı)',
+              titleEn: 'Adhan Recordings',
+              descTr: 'Mekke, Medine, İstanbul ve ezan duası',
+              descEn: 'Haramayn, Istanbul & post-adhan dua',
+            },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.route}
+            type="button"
+            onClick={() => onNavigateRoute(item.route)}
+            className="flex flex-col justify-between py-5 text-start group cursor-pointer border-b last:border-b-0 sm:border-b-0 border-[var(--border-hairline)]"
+          >
+            <div>
+              <h3 className="font-display text-xl font-medium text-[var(--ink)] group-hover:text-[var(--accent)] transition-colors">
+                {language === 'tr' ? item.titleTr : item.titleEn}
+              </h3>
+              <p className="mt-1 text-xs text-[var(--ink-subtle)]">
+                {language === 'tr' ? item.descTr : item.descEn}
+              </p>
+            </div>
+            <span className="mt-2.5 text-xs font-medium text-[var(--accent)] opacity-85 group-hover:opacity-100">
+              {language === 'tr' ? 'Keşfet →' : 'Explore →'}
+            </span>
+          </button>
+        ))}
+      </section>
 
       {/* Optional Google AdSense Slot (renders only when enabled & configured by Admin) */}
       <AdSenseSlot
@@ -265,17 +329,28 @@ export function HomeView({
         </div>
 
         <div className="flex flex-col justify-between lg:col-span-7">
-          <div>
-            <h2 className="font-display text-3xl font-medium text-[var(--ink)]">
-              {strings.reciterSectionTitle}
-            </h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--ink-muted)]">
-              {strings.reciterSectionSubtitle}
-            </p>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-3xl font-medium text-[var(--ink)]">
+                {strings.reciterSectionTitle}
+              </h2>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--ink-muted)]">
+                {strings.reciterSectionSubtitle}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onBrowseReciters}
+              className="text-xs font-medium text-[var(--accent)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {language === 'tr'
+                ? `En İyi ${RECITERS.length} Kâriyi Gör →`
+                : `All ${RECITERS.length} Reciters →`}
+            </button>
           </div>
 
           <div className="mt-6 grid divide-y divide-[var(--border-hairline)] sm:grid-cols-2 sm:gap-x-8">
-            {RECITERS.map((reciter) => {
+            {RECITERS.slice(0, 8).map((reciter) => {
               const active = reciter.id === selectedReciter;
               return (
                 <button

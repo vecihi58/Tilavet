@@ -13,6 +13,11 @@ export const RECITERS: ReciterOption[] = [
   { id: 'ar.mahermuaiqly', name: 'Mâhir el-Muaykılî', style: 'Murattel' },
   { id: 'ar.abdurrahmaansudais', name: 'Abdurrahman es-Südeys', style: 'Murattel' },
   { id: 'ar.shaatree', name: 'Ebû Bekir eş-Şâtırî', style: 'Murattel' },
+  { id: 'ar.saoodshuraym', name: 'Suûd eş-Şüreym', style: 'Murattel' },
+  { id: 'ar.hudhaify', name: 'Ali Abdurrahman el-Huzeyfî', style: 'Murattel · Talim' },
+  { id: 'ar.ahmedajamy', name: 'Ahmed el-Acemî', style: 'Murattel' },
+  { id: 'ar.hanirifai', name: 'Hânî er-Rifâî', style: 'Murattel' },
+  { id: 'ar.muhammadjibreel', name: 'Muhammed Cibrîl', style: 'Murattel' },
 ];
 
 export const TRANSLATIONS: TranslationOption[] = [

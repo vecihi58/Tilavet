@@ -21,14 +21,20 @@ export function TopBar({
   const navItems: Array<{ id: AppRoute; label: string }> = [
     { id: 'home', label: strings.navHome },
     { id: 'surahs', label: strings.navSurahs },
+    { id: 'search', label: strings.navSearch },
+    { id: 'esmadua', label: strings.navEsmaDua },
     { id: 'prophets', label: strings.navProphets },
+    { id: 'hadiths', label: strings.navHadiths },
+    { id: 'reciters', label: strings.navReciters },
+    { id: 'adhan', label: strings.navAdhan },
+    { id: 'calendar', label: strings.navCalendar },
     { id: 'bookmarks', label: strings.navBookmarks },
     { id: 'admin', label: strings.navAdmin },
   ];
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--canvas)]/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Zone 1: Single text element wordmark */}
         <button
           type="button"
@@ -38,10 +44,10 @@ export function TopBar({
           {siteName}
         </button>
 
-        {/* Zone 2: 5 clean single-line text navigation links */}
+        {/* Zone 2: Clean single-line text navigation links */}
         <nav
           aria-label="Ana menü"
-          className="hidden md:flex items-center gap-7 text-sm font-medium"
+          className="hidden lg:flex items-center gap-3.5 xl:gap-4 text-[13px] font-medium"
         >
           {navItems.map((item) => {
             const isActive =
@@ -82,10 +88,10 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Compact mobile link row */}
+      {/* Compact scrollable tablet/mobile link row */}
       <nav
         aria-label="Mobil menü"
-        className="flex md:hidden items-center justify-start sm:justify-around gap-1 border-t border-[var(--border-hairline)] px-3 h-11 text-xs font-medium overflow-x-auto no-scrollbar"
+        className="flex lg:hidden items-center justify-start gap-1 border-t border-[var(--border-hairline)] px-3 h-11 text-xs font-medium overflow-x-auto no-scrollbar"
       >
         {navItems.map((item) => {
           const isActive =

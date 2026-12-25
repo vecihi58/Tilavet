@@ -1,18 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
+import { AdhanView } from './components/AdhanView';
 import { AdminPanel } from './components/AdminPanel';
 import { AdSenseSlot } from './components/AdSenseSlot';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
 import { BookmarksView } from './components/BookmarksView';
 import { CookieConsentBar } from './components/CookieConsentBar';
+import { EsmaDuaView } from './components/EsmaDuaView';
+import { HadithsView } from './components/HadithsView';
 import { HomeView } from './components/HomeView';
 import { LegalPagesView, LEGAL_LABELS } from './components/LegalPagesView';
 import { ProphetsView } from './components/ProphetsView';
+import { QuranSearchView } from './components/QuranSearchView';
 import { ReaderView } from './components/ReaderView';
+import { RecitersView } from './components/RecitersView';
+import { ReligiousDaysView } from './components/ReligiousDaysView';
 import { SurahDirectory } from './components/SurahDirectory';
 import { TopBar } from './components/TopBar';
+import { ADHANS } from './data/adhans';
+import { DUAS } from './data/esmaDua';
+import { HADITHS } from './data/hadiths';
 import { LANGUAGES, UI_STRINGS, getLanguageMeta } from './data/i18n';
 import { PROPHETS } from './data/prophets';
+import { RECITER_PROFILES } from './data/reciters';
 import { getSurahMeta } from './data/surahs';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { auth, testConnection } from './services/firebase';
@@ -71,10 +81,20 @@ export default function App() {
       const params = new URLSearchParams(window.location.search);
       if (params.get('sure')) return 'reader';
       if (params.get('peygamber')) return 'prophets';
+      if (params.get('hadis')) return 'hadiths';
+      if (params.get('kari')) return 'reciters';
+      if (params.get('ezan')) return 'adhan';
+      if (params.get('dua')) return 'esmadua';
       const sayfa = params.get('sayfa');
       if (sayfa === 'sureler') return 'surahs';
       if (sayfa === 'cuzler') return 'juz';
       if (sayfa === 'peygamberler') return 'prophets';
+      if (sayfa === 'hadisler') return 'hadiths';
+      if (sayfa === 'kariler') return 'reciters';
+      if (sayfa === 'ezan') return 'adhan';
+      if (sayfa === 'esma-dua') return 'esmadua';
+      if (sayfa === 'dini-gunler') return 'calendar';
+      if (sayfa === 'arama') return 'search';
       if (sayfa === 'gizlilik') return 'privacy';
       if (sayfa === 'kullanim-kosullari') return 'terms';
       if (sayfa === 'hakkimizda') return 'about';
@@ -114,6 +134,48 @@ export default function App() {
       }
     }
   );
+  const [selectedHadithSlug, setSelectedHadithSlug] = useState<string | null>(
+    () => {
+      try {
+        const raw = new URLSearchParams(window.location.search).get('hadis');
+        if (!raw) return null;
+        return HADITHS.some((h) => h.slug === raw) ? raw : null;
+      } catch {
+        return null;
+      }
+    }
+  );
+  const [selectedReciterSlug, setSelectedReciterSlug] = useState<string | null>(
+    () => {
+      try {
+        const raw = new URLSearchParams(window.location.search).get('kari');
+        if (!raw) return null;
+        return RECITER_PROFILES.some((r) => r.slug === raw) ? raw : null;
+      } catch {
+        return null;
+      }
+    }
+  );
+  const [selectedAdhanSlug, setSelectedAdhanSlug] = useState<string | null>(
+    () => {
+      try {
+        const raw = new URLSearchParams(window.location.search).get('ezan');
+        if (!raw) return null;
+        return ADHANS.some((a) => a.slug === raw) ? raw : null;
+      } catch {
+        return null;
+      }
+    }
+  );
+  const [selectedDuaSlug, setSelectedDuaSlug] = useState<string | null>(() => {
+    try {
+      const raw = new URLSearchParams(window.location.search).get('dua');
+      if (!raw) return null;
+      return DUAS.some((d) => d.slug === raw) ? raw : null;
+    } catch {
+      return null;
+    }
+  });
 
   const [readerContent, setReaderContent] = useState<SurahContent | null>(null);
   const [isLoadingSurah, setIsLoadingSurah] = useState(false);
@@ -162,6 +224,10 @@ export default function App() {
   const [duration, setDuration] = useState(0);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [prophetStopSignal, setProphetStopSignal] = useState(0);
+  const [hadithStopSignal, setHadithStopSignal] = useState(0);
+  const [reciterStopSignal, setReciterStopSignal] = useState(0);
+  const [adhanStopSignal, setAdhanStopSignal] = useState(0);
+  const [esmaDuaStopSignal, setEsmaDuaStopSignal] = useState(0);
 
   const trackRef = useRef<AudioTrackState | null>(null);
   const settingsRef = useRef<ReaderSettings>(settings);
@@ -197,6 +263,38 @@ export default function App() {
       document.title = prophet
         ? `${prophet.nameTr} (${prophet.honorific}) — ${siteSettings.siteName}`
         : `${activeLanguage === 'tr' ? 'Peygamberler Hayatı' : 'Lives of the Prophets'} — ${siteSettings.siteName}`;
+    } else if (route === 'hadiths') {
+      const hadith = selectedHadithSlug
+        ? HADITHS.find((h) => h.slug === selectedHadithSlug)
+        : null;
+      document.title = hadith
+        ? `${hadith.titleTr} — ${siteSettings.siteName}`
+        : `${activeLanguage === 'tr' ? 'Hadîs-i Şerîfler' : 'Selected Hadiths'} — ${siteSettings.siteName}`;
+    } else if (route === 'reciters') {
+      const reciter = selectedReciterSlug
+        ? RECITER_PROFILES.find((r) => r.slug === selectedReciterSlug)
+        : null;
+      document.title = reciter
+        ? `${reciter.nameTr} — ${siteSettings.siteName}`
+        : `${activeLanguage === 'tr' ? 'En İyi Kur’an Okuyanlar' : 'Best Quran Reciters'} — ${siteSettings.siteName}`;
+    } else if (route === 'adhan') {
+      const adhan = selectedAdhanSlug
+        ? ADHANS.find((a) => a.slug === selectedAdhanSlug)
+        : null;
+      document.title = adhan
+        ? `${activeLanguage === 'tr' ? adhan.titleTr : adhan.titleEn} — ${siteSettings.siteName}`
+        : `${activeLanguage === 'tr' ? 'En Güzel Ezan Sesleri · Namaza Çağrı' : 'Most Beautiful Adhan Recordings'} — ${siteSettings.siteName}`;
+    } else if (route === 'esmadua') {
+      const dua = selectedDuaSlug
+        ? DUAS.find((d) => d.slug === selectedDuaSlug)
+        : null;
+      document.title = dua
+        ? `${activeLanguage === 'tr' ? dua.titleTr : dua.titleEn} — ${siteSettings.siteName}`
+        : `${activeLanguage === 'tr' ? 'Esmaü’l-Hüsna ve Sesli Dualar' : '99 Names & Audio Duas'} — ${siteSettings.siteName}`;
+    } else if (route === 'calendar') {
+      document.title = `${activeLanguage === 'tr' ? 'Dini Günler ve Geceler Takvimi' : 'Religious Days Calendar'} — ${siteSettings.siteName}`;
+    } else if (route === 'search') {
+      document.title = `${activeLanguage === 'tr' ? 'Kur’an’da Kelime ve Konu Arama' : 'Search the Quran'} — ${siteSettings.siteName}`;
     } else if (route === 'privacy') {
       document.title = `${legalLabels.privacy} — ${siteSettings.siteName}`;
     } else if (route === 'terms') {
@@ -227,6 +325,34 @@ export default function App() {
         } else {
           url.searchParams.set('sayfa', 'peygamberler');
         }
+      } else if (route === 'hadiths') {
+        if (selectedHadithSlug) {
+          url.searchParams.set('hadis', selectedHadithSlug);
+        } else {
+          url.searchParams.set('sayfa', 'hadisler');
+        }
+      } else if (route === 'reciters') {
+        if (selectedReciterSlug) {
+          url.searchParams.set('kari', selectedReciterSlug);
+        } else {
+          url.searchParams.set('sayfa', 'kariler');
+        }
+      } else if (route === 'adhan') {
+        if (selectedAdhanSlug) {
+          url.searchParams.set('ezan', selectedAdhanSlug);
+        } else {
+          url.searchParams.set('sayfa', 'ezan');
+        }
+      } else if (route === 'esmadua') {
+        if (selectedDuaSlug) {
+          url.searchParams.set('dua', selectedDuaSlug);
+        } else {
+          url.searchParams.set('sayfa', 'esma-dua');
+        }
+      } else if (route === 'calendar') {
+        url.searchParams.set('sayfa', 'dini-gunler');
+      } else if (route === 'search') {
+        url.searchParams.set('sayfa', 'arama');
       } else if (route === 'privacy') {
         url.searchParams.set('sayfa', 'gizlilik');
       } else if (route === 'terms') {
@@ -248,7 +374,11 @@ export default function App() {
     legalLabels.privacy,
     legalLabels.terms,
     route,
+    selectedAdhanSlug,
+    selectedDuaSlug,
+    selectedHadithSlug,
     selectedProphetSlug,
+    selectedReciterSlug,
     selectedSurah,
     siteSettings.siteName,
     targetAyah,
@@ -364,8 +494,12 @@ export default function App() {
       const ayah = content.ayahs.find((a) => a.numberInSurah === ayahNumber);
       if (!ayah) return;
 
-      // Ensure prophet voice narration stops when Quran recitation starts
+      // Ensure other audio streams stop when Quran recitation starts
       setProphetStopSignal((n) => n + 1);
+      setHadithStopSignal((n) => n + 1);
+      setReciterStopSignal((n) => n + 1);
+      setAdhanStopSignal((n) => n + 1);
+      setEsmaDuaStopSignal((n) => n + 1);
 
       const url =
         phase === 'translation' && ayah.audioTranslation
@@ -702,6 +836,16 @@ export default function App() {
               setRoute('juz');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onBrowseReciters={() => {
+              setSelectedReciterSlug(null);
+              setRoute('reciters');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onNavigateRoute={(next) => {
+              if (next === 'esmadua') setSelectedDuaSlug(null);
+              setRoute(next);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         )}
 
@@ -765,8 +909,106 @@ export default function App() {
             onSelectSlug={setSelectedProphetSlug}
             language={activeLanguage}
             onOpenSurah={(num, ayah = 1) => handleOpenSurah(num, ayah, false)}
-            onBeforeNarrate={handleClosePlayer}
+            onBeforeNarrate={() => {
+              handleClosePlayer();
+              setHadithStopSignal((n) => n + 1);
+              setReciterStopSignal((n) => n + 1);
+              setAdhanStopSignal((n) => n + 1);
+              setEsmaDuaStopSignal((n) => n + 1);
+            }}
             externalStopSignal={prophetStopSignal}
+          />
+        )}
+
+        {route === 'hadiths' && (
+          <HadithsView
+            siteName={siteSettings.siteName}
+            selectedSlug={selectedHadithSlug}
+            onSelectSlug={setSelectedHadithSlug}
+            language={activeLanguage}
+            onBeforeNarrate={() => {
+              handleClosePlayer();
+              setProphetStopSignal((n) => n + 1);
+              setReciterStopSignal((n) => n + 1);
+              setAdhanStopSignal((n) => n + 1);
+              setEsmaDuaStopSignal((n) => n + 1);
+            }}
+            externalStopSignal={hadithStopSignal}
+          />
+        )}
+
+        {route === 'reciters' && (
+          <RecitersView
+            selectedSlug={selectedReciterSlug}
+            onSelectSlug={setSelectedReciterSlug}
+            language={activeLanguage}
+            selectedReciter={settings.reciter}
+            onSelectReciter={(reciter) => handleUpdateSettings({ reciter })}
+            onListenWithReciter={(reciter, surahNum) => {
+              handleUpdateSettings({ reciter });
+              handleOpenSurah(surahNum, 1, true);
+            }}
+            onBeforeSamplePlay={() => {
+              handleClosePlayer();
+              setProphetStopSignal((n) => n + 1);
+              setHadithStopSignal((n) => n + 1);
+              setAdhanStopSignal((n) => n + 1);
+              setEsmaDuaStopSignal((n) => n + 1);
+            }}
+            externalStopSignal={reciterStopSignal}
+          />
+        )}
+
+        {route === 'adhan' && (
+          <AdhanView
+            selectedSlug={selectedAdhanSlug}
+            onSelectSlug={setSelectedAdhanSlug}
+            language={activeLanguage}
+            onBeforePlay={() => {
+              handleClosePlayer();
+              setProphetStopSignal((n) => n + 1);
+              setHadithStopSignal((n) => n + 1);
+              setReciterStopSignal((n) => n + 1);
+              setEsmaDuaStopSignal((n) => n + 1);
+            }}
+            externalStopSignal={adhanStopSignal}
+          />
+        )}
+
+        {route === 'esmadua' && (
+          <EsmaDuaView
+            siteName={siteSettings.siteName}
+            language={activeLanguage}
+            selectedDuaSlug={selectedDuaSlug}
+            onSelectDuaSlug={setSelectedDuaSlug}
+            onBeforeNarrate={() => {
+              handleClosePlayer();
+              setProphetStopSignal((n) => n + 1);
+              setHadithStopSignal((n) => n + 1);
+              setReciterStopSignal((n) => n + 1);
+              setAdhanStopSignal((n) => n + 1);
+            }}
+            externalStopSignal={esmaDuaStopSignal}
+          />
+        )}
+
+        {route === 'calendar' && (
+          <ReligiousDaysView
+            language={activeLanguage}
+            onOpenSurah={(num, ayah = 1) => handleOpenSurah(num, ayah, false)}
+            onOpenDua={(slug) => {
+              setSelectedDuaSlug(slug);
+              setRoute('esmadua');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
+        {route === 'search' && (
+          <QuranSearchView
+            language={activeLanguage}
+            translationEdition={settings.translation}
+            onOpenSurah={handleOpenSurah}
           />
         )}
 

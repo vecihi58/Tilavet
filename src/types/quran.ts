@@ -3,6 +3,12 @@ export type AppRoute =
   | 'surahs'
   | 'juz'
   | 'prophets'
+  | 'hadiths'
+  | 'reciters'
+  | 'adhan'
+  | 'esmadua'
+  | 'calendar'
+  | 'search'
   | 'bookmarks'
   | 'reader'
   | 'admin'
@@ -41,7 +47,12 @@ export type ReciterEditionId =
   | 'ar.minshawi'
   | 'ar.mahermuaiqly'
   | 'ar.abdurrahmaansudais'
-  | 'ar.shaatree';
+  | 'ar.shaatree'
+  | 'ar.saoodshuraym'
+  | 'ar.hudhaify'
+  | 'ar.ahmedajamy'
+  | 'ar.hanirifai'
+  | 'ar.muhammadjibreel';
 
 export interface SurahMeta {
   number: number;
